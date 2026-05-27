@@ -1,0 +1,20 @@
+{
+  "classes": [
+    "MI",
+    "Normal"
+  ],
+  "feature_cols": [
+    "hr",
+    "hrv",
+    "dom_freq",
+    "amplitude",
+    "pulse_width",
+    "spo2_proxy",
+    "skewness",
+    "kurtosis",
+    "n_peaks"
+  ],
+  "accuracy": 0.9477,
+  "sample_rate": 125,
+  "n_estimators": 200
+}

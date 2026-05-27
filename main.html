@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nadi Chikitsak | Ayurvedic Pulse Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .dosha-card {
+            transition: transform 0.2s;
+        }
+
+        .dosha-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .modal {
+            transition: opacity 0.25s ease;
+        }
+
+        body.modal-active {
+            overflow-x: hidden;
+            overflow-y: hidden !important;
+        }
+
+        /* Custom Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #0d9488;
+            cursor: pointer;
+            margin-top: -6px;
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #e2e8f0;
+            border-radius: 2px;
+        }
+
+        /* Fade In Animation */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 text-slate-800 relative">
+
+    <!-- HEADER -->
+    <header class="bg-teal-700 text-white shadow-lg sticky top-0 z-40">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="bg-white p-2 rounded-full text-teal-700">
+                    <i class="fa-solid fa-heart-pulse text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-wide">Nadi Chikitsak</h1>
+                    <p class="text-[10px] text-teal-100 uppercase tracking-wider">IoT Health Monitor</p>
+                </div>
+            </div>
+
+            <div class="flex gap-2">
+                <button onclick="toggleAdminLogin()"
+                    class="bg-teal-800 hover:bg-teal-600 text-white p-2 rounded-full transition border border-teal-500 w-10 h-10 flex items-center justify-center"
+                    title="Admin Portal">
+                    <i class="fa-solid fa-user-shield"></i>
+                </button>
+                <button onclick="toggleSettings()"
+                    class="bg-teal-800 hover:bg-teal-600 text-white px-3 py-1.5 rounded text-xs transition border border-teal-500 flex items-center">
+                    <i class="fa-solid fa-gear mr-2"></i> Settings
+                </button>
+
+                <button id="demoBtn" onclick="toggleDemoMode()"
+                    class="bg-purple-600 text-white hover:bg-purple-500 mr-2 px-4 py-1.5 rounded font-semibold text-sm shadow transition flex items-center">
+                    <i class="fa-solid fa-flask mr-2"></i> Demo Mode
+                </button>
+                <button id="connectBtn"
+                    class="bg-white text-teal-800 hover:bg-gray-100 px-4 py-1.5 rounded font-semibold text-sm shadow transition flex items-center">
+                    <i class="fa-brands fa-usb mr-2"></i> Connect Device
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- PATIENT DASHBOARD -->
+    <main id="patientView" class="container mx-auto px-4 py-6 max-w-6xl fade-in">
+
+        <!-- Status & Form -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+            <div class="md:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+                <h3 class="text-gray-500 text-xs font-bold uppercase mb-3 tracking-wider">Patient Details</h3>
+                <div class="flex flex-wrap gap-4 items-end">
+                    <div class="flex-1 min-w-[150px]">
+                        <label class="block text-xs text-gray-400 mb-1">Full Name</label>
+                        <input type="text" id="pName" placeholder="Enter Name"
+                            class="w-full border-b-2 border-gray-200 focus:border-teal-500 outline-none py-1 px-1 transition text-sm">
+                    </div>
+                    <div class="w-20">
+                        <label class="block text-xs text-gray-400 mb-1">Age</label>
+                        <input type="number" id="pAge" placeholder="25"
+                            class="w-full border-b-2 border-gray-200 focus:border-teal-500 outline-none py-1 px-1 transition text-sm">
+                    </div>
+                    <div class="w-24">
+                        <label class="block text-xs text-gray-400 mb-1">Gender</label>
+                        <select id="pGender"
+                            class="w-full border-b-2 border-gray-200 focus:border-teal-500 outline-none py-1 px-0 transition text-sm bg-transparent">
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <button onclick="startSession()"
+                        class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-sm shadow-sm transition ml-auto">
+                        <i class="fa-solid fa-user-check mr-1"></i> Start Session
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex flex-col justify-center">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-gray-400 uppercase">Device Status</span>
+                    <span id="connectionDot" class="h-2 w-2 rounded-full bg-red-500"></span>
+                </div>
+                <div id="connectionStatus" class="font-bold text-lg text-gray-700">Disconnected</div>
+                <div class="text-xs text-gray-400 mt-1">Sensor: MAX30102 x3 (I2C Mux)</div>
+            </div>
+        </div>
+
+        <!-- LIVE GRAPH SECTION -->
+        <div class="bg-white rounded-2xl shadow-md mb-8 border border-gray-100 overflow-hidden">
+            <!-- Control Bar -->
+            <div class="flex flex-wrap justify-between items-center px-5 py-3 border-b border-gray-100 gap-3">
+
+                <!-- Left: Title + Live dot -->
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-2">
+                        <span id="liveDot" class="relative flex h-3 w-3">
+                            <span
+                                class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+                        </span>
+                        <h2 class="text-sm font-bold text-gray-700 tracking-tight">Live Pulse Monitor</h2>
+                    </div>
+                    <!-- Legend pills -->
+                    <div class="hidden sm:flex items-center gap-2 text-xs">
+                        <span class="flex items-center gap-1"><span
+                                class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span><span
+                                class="text-gray-500">Vata</span></span>
+                        <span class="flex items-center gap-1"><span
+                                class="w-2.5 h-2.5 rounded-full bg-orange-400 inline-block"></span><span
+                                class="text-gray-500">Pitta</span></span>
+                        <span class="flex items-center gap-1"><span
+                                class="w-2.5 h-2.5 rounded-full bg-green-500 inline-block"></span><span
+                                class="text-gray-500">Kapha</span></span>
+                    </div>
+                </div>
+
+                <!-- Right: Controls -->
+                <div class="flex items-center gap-2">
+                    <!-- Play / Pause toggle -->
+                    <button id="btnPlayPause" onclick="togglePlayPause()"
+                        class="flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-all duration-200 shadow-sm bg-teal-600 hover:bg-teal-700 text-white">
+                        <i id="btnPlayPauseIcon" class="fa-solid fa-pause text-xs"></i>
+                        <span id="btnPlayPauseLabel">Pause</span>
+                    </button>
+                    <!-- Reset -->
+                    <button onclick="resetGraph()" title="Reset graph"
+                        class="flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-600 transition-all duration-200 shadow-sm">
+                        <i class="fa-solid fa-rotate-left text-xs"></i>
+                        <span>Reset</span>
+                    </button>
+                    <!-- Zoom -->
+                    <div class="flex items-center gap-2 bg-gray-50 border border-gray-200 px-3 py-1.5 rounded-full">
+                        <i class="fa-solid fa-magnifying-glass-minus text-gray-400 text-xs"></i>
+                        <input type="range" id="zoomSlider" min="50" max="600" value="200" step="10"
+                            class="w-24 accent-teal-600" oninput="updateZoom(this.value)">
+                        <i class="fa-solid fa-magnifying-glass-plus text-gray-400 text-xs"></i>
+                        <span id="zoomLabel" class="text-xs font-mono font-bold text-teal-700 w-8 text-right">5s</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Chart -->
+            <div class="relative h-72 w-full bg-slate-950 p-3">
+                <canvas id="pulseChart"></canvas>
+            </div>
+        </div>
+
+        <!-- DOSHA CARDS -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div
+                class="dosha-card bg-white p-5 rounded-xl shadow-sm border-b-4 border-blue-400 relative overflow-hidden">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-bold text-gray-600">Vata (Air)</h3>
+                    <div class="flex items-center gap-2">
+                        <div id="statusVata" class="w-3 h-3 rounded-full bg-red-500 shadow-sm" title="No Signal"></div>
+                        <span class="text-xs bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full">Index</span>
+                    </div>
+                </div>
+                <div class="flex items-end gap-2"><span class="text-3xl font-bold text-slate-700 font-mono"
+                        id="vataValue">0</span></div>
+            </div>
+            <div
+                class="dosha-card bg-white p-5 rounded-xl shadow-sm border-b-4 border-orange-400 relative overflow-hidden">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-bold text-gray-600">Pitta (Fire)</h3>
+                    <div class="flex items-center gap-2">
+                        <div id="statusPitta" class="w-3 h-3 rounded-full bg-red-500 shadow-sm" title="No Signal"></div>
+                        <span class="text-xs bg-orange-100 text-orange-600 px-2 py-0.5 rounded-full">Middle</span>
+                    </div>
+                </div>
+                <div class="flex items-end gap-2"><span class="text-3xl font-bold text-slate-700 font-mono"
+                        id="pittaValue">0</span></div>
+            </div>
+            <div
+                class="dosha-card bg-white p-5 rounded-xl shadow-sm border-b-4 border-green-400 relative overflow-hidden">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-bold text-gray-600">Kapha (Water)</h3>
+                    <div class="flex items-center gap-2">
+                        <div id="statusKapha" class="w-3 h-3 rounded-full bg-red-500 shadow-sm" title="No Signal"></div>
+                        <span class="text-xs bg-green-100 text-green-600 px-2 py-0.5 rounded-full">Ring</span>
+                    </div>
+                </div>
+                <div class="flex items-end gap-2"><span class="text-3xl font-bold text-slate-700 font-mono"
+                        id="kaphaValue">0</span></div>
+            </div>
+        </div>
+
+        <!-- TEMPERATURE CARD -->
+        <div
+            class="bg-white p-5 rounded-xl shadow-sm border-b-4 border-rose-400 mb-8 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-full bg-rose-50 flex items-center justify-center">
+                    <i class="fa-solid fa-temperature-half text-rose-500 text-xl"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-bold text-gray-500 uppercase tracking-wide">Skin Temperature</p>
+                    <p class="text-xs text-gray-400">MLX90614 Infrared Sensor</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <span class="text-4xl font-bold font-mono text-slate-700" id="tempValue">—</span>
+                <span class="text-lg text-gray-400 ml-1">°C</span>
+            </div>
+        </div>
+
+        <!-- MAT FILE PARAMETERS -->
+        <div id="matDataSection" class="bg-white p-4 rounded-xl shadow-md mb-8 border border-gray-100">
+            <h3 class="text-sm font-bold text-gray-600 mb-3">Loaded Parameters from MAT file</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div class="p-3 bg-slate-50 rounded">
+                    <h4 class="text-xs font-semibold text-gray-500 mb-2">Vata</h4>
+                    <ul class="text-sm text-gray-700 space-y-1" id="vataParams">
+                        <li><strong>Pulse Rate (BPM):</strong> <span id="vata_pulseRate">—</span></li>
+                        <li><strong>Frequency (Hz):</strong> <span id="vata_frequency">—</span></li>
+                        <li><strong>Amplitude (A.U.):</strong> <span id="vata_amplitude">—</span></li>
+                        <li><strong>Pulse Width (s):</strong> <span id="vata_pwidth">—</span></li>
+                        <li><strong>HRV (SDNN ms):</strong> <span id="vata_hrv">—</span></li>
+                    </ul>
+                    <div class="h-28 mt-2"><canvas id="vataChart"></canvas></div>
+                </div>
+                <div class="p-3 bg-slate-50 rounded">
+                    <h4 class="text-xs font-semibold text-gray-500 mb-2">Pitta</h4>
+                    <ul class="text-sm text-gray-700 space-y-1" id="pittaParams">
+                        <li><strong>Pulse Rate (BPM):</strong> <span id="pitta_pulseRate">—</span></li>
+                        <li><strong>Frequency (Hz):</strong> <span id="pitta_frequency">—</span></li>
+                        <li><strong>Amplitude (A.U.):</strong> <span id="pitta_amplitude">—</span></li>
+                        <li><strong>Pulse Width (s):</strong> <span id="pitta_pwidth">—</span></li>
+                        <li><strong>HRV (SDNN ms):</strong> <span id="pitta_hrv">—</span></li>
+                    </ul>
+                    <div class="h-28 mt-2"><canvas id="pittaChart"></canvas></div>
+                </div>
+                <div class="p-3 bg-slate-50 rounded">
+                    <h4 class="text-xs font-semibold text-gray-500 mb-2">Kapha</h4>
+                    <ul class="text-sm text-gray-700 space-y-1" id="kaphaParams">
+                        <li><strong>Pulse Rate (BPM):</strong> <span id="kapha_pulseRate">—</span></li>
+                        <li><strong>Frequency (Hz):</strong> <span id="kapha_frequency">—</span></li>
+                        <li><strong>Amplitude (A.U.):</strong> <span id="kapha_amplitude">—</span></li>
+                        <li><strong>Pulse Width (s):</strong> <span id="kapha_pwidth">—</span></li>
+                        <li><strong>HRV (SDNN ms):</strong> <span id="kapha_hrv">—</span></li>
+                    </ul>
+                    <div class="h-28 mt-2"><canvas id="kaphaChart"></canvas></div>
+                </div>
+            </div>
+            <div class="text-xs text-gray-500">Tip: Run the converter script to produce <code>data.json</code> next to
+                this HTML file and reload the page.</div>
+            <div class="mt-3">
+                <button id="reloadMatBtn" onclick="loadMatJson('data.json')"
+                    class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-2 rounded text-sm"><i
+                        class="fa-solid fa-arrow-rotate-right mr-2"></i> Reload MAT Data</button>
+                <span id="reloadStatus" class="text-xs text-gray-400 ml-3">(click to refresh values)</span>
+            </div>
+
+            <!-- CONNECTED DEVICE OUTPUT (LIVE CAPTURE) -->
+            <div class="mt-6 border-t pt-4">
+                <h4 class="text-sm font-bold text-gray-600 mb-3">Connected Device Output (60s capture)</h4>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-2">
+                    <div class="p-3 bg-slate-50 rounded">
+                        <h5 class="text-xs font-semibold text-gray-500 mb-2">Vata (Live)</h5>
+                        <ul class="text-sm text-gray-700 space-y-1">
+                            <li><strong>Pulse Rate (BPM):</strong> <span id="vata_live_pulseRate">—</span></li>
+                            <li><strong>Frequency (Hz):</strong> <span id="vata_live_frequency">—</span></li>
+                            <li><strong>Amplitude (A.U.):</strong> <span id="vata_live_amplitude">—</span></li>
+                            <li><strong>Pulse Width (s):</strong> <span id="vata_live_pwidth">—</span></li>
+                            <li><strong>HRV (SDNN ms):</strong> <span id="vata_live_hrv">—</span></li>
+                        </ul>
+                        <div class="h-28 mt-2"><canvas id="vataLiveChart"></canvas></div>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded">
+                        <h5 class="text-xs font-semibold text-gray-500 mb-2">Pitta (Live)</h5>
+                        <ul class="text-sm text-gray-700 space-y-1">
+                            <li><strong>Pulse Rate (BPM):</strong> <span id="pitta_live_pulseRate">—</span></li>
+                            <li><strong>Frequency (Hz):</strong> <span id="pitta_live_frequency">—</span></li>
+                            <li><strong>Amplitude (A.U.):</strong> <span id="pitta_live_amplitude">—</span></li>
+                            <li><strong>Pulse Width (s):</strong> <span id="pitta_live_pwidth">—</span></li>
+                            <li><strong>HRV (SDNN ms):</strong> <span id="pitta_live_hrv">—</span></li>
+                        </ul>
+                        <div class="h-28 mt-2"><canvas id="pittaLiveChart"></canvas></div>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded">
+                        <h5 class="text-xs font-semibold text-gray-500 mb-2">Kapha (Live)</h5>
+                        <ul class="text-sm text-gray-700 space-y-1">
+                            <li><strong>Pulse Rate (BPM):</strong> <span id="kapha_live_pulseRate">—</span></li>
+                            <li><strong>Frequency (Hz):</strong> <span id="kapha_live_frequency">—</span></li>
+                            <li><strong>Amplitude (A.U.):</strong> <span id="kapha_live_amplitude">—</span></li>
+                            <li><strong>Pulse Width (s):</strong> <span id="kapha_live_pwidth">—</span></li>
+                            <li><strong>HRV (SDNN ms):</strong> <span id="kapha_live_hrv">—</span></li>
+                        </ul>
+                        <div class="h-28 mt-2"><canvas id="kaphaLiveChart"></canvas></div>
+                    </div>
+                </div>
+                <div class="text-xs text-gray-400">These values are computed from the captured 60s window after you stop
+                    the session.</div>
+            </div>
+        </div>
+
+        <!-- ANALYSIS GRAPHS (HIDDEN UNTIL PAUSE) -->
+        <div id="analysisSection" class="hidden animate-fade-in mb-8">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-gray-700 flex items-center">
+                    <i class="fa-solid fa-chart-line text-teal-600 mr-2"></i> Waveform Analysis
+                </h3>
+                <span class="text-xs text-gray-400">Scroll to zoom · Drag to pan</span>
+            </div>
+
+            <!-- Detailed 10s chart -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 mb-4 overflow-hidden">
+                <div class="flex items-center justify-between px-4 pt-3 pb-1">
+                    <div>
+                        <span class="text-xs font-bold text-gray-600 uppercase tracking-wide">Detailed View</span>
+                        <span class="ml-2 text-xs text-gray-400">(Best 10s Segment)</span>
+                    </div>
+                    <div class="flex gap-1">
+                        <button onclick="chart10s.zoom(1.3)" title="Zoom In"
+                            class="px-2 py-1 rounded-lg bg-gray-100 hover:bg-teal-100 text-gray-600 hover:text-teal-700 text-xs transition">
+                            <i class="fa-solid fa-magnifying-glass-plus"></i>
+                        </button>
+                        <button onclick="chart10s.zoom(0.7)" title="Zoom Out"
+                            class="px-2 py-1 rounded-lg bg-gray-100 hover:bg-teal-100 text-gray-600 hover:text-teal-700 text-xs transition">
+                            <i class="fa-solid fa-magnifying-glass-minus"></i>
+                        </button>
+                        <button onclick="chart10s.resetZoom()" title="Reset Zoom"
+                            class="px-2 py-1 rounded-lg bg-gray-100 hover:bg-orange-100 text-gray-600 hover:text-orange-600 text-xs transition">
+                            <i class="fa-solid fa-arrows-to-circle"></i> Reset
+                        </button>
+                    </div>
+                </div>
+                <div class="h-56 px-2 pb-3">
+                    <canvas id="chart10s"></canvas>
+                </div>
+            </div>
+
+            <!-- Stability 60s chart -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="flex items-center justify-between px-4 pt-3 pb-1">
+                    <div>
+                        <span class="text-xs font-bold text-gray-600 uppercase tracking-wide">Stability Trend</span>
+                        <span class="ml-2 text-xs text-gray-400">(60s Window)</span>
+                    </div>
+                    <div class="flex gap-1">
+                        <button onclick="chart60s.zoom(1.3)" title="Zoom In"
+                            class="px-2 py-1 rounded-lg bg-gray-100 hover:bg-teal-100 text-gray-600 hover:text-teal-700 text-xs transition">
+                            <i class="fa-solid fa-magnifying-glass-plus"></i>
+                        </button>
+                        <button onclick="chart60s.zoom(0.7)" title="Zoom Out"
+                            class="px-2 py-1 rounded-lg bg-gray-100 hover:bg-teal-100 text-gray-600 hover:text-teal-700 text-xs transition">
+                            <i class="fa-solid fa-magnifying-glass-minus"></i>
+                        </button>
+                        <button onclick="chart60s.resetZoom()" title="Reset Zoom"
+                            class="px-2 py-1 rounded-lg bg-gray-100 hover:bg-orange-100 text-gray-600 hover:text-orange-600 text-xs transition">
+                            <i class="fa-solid fa-arrows-to-circle"></i> Reset
+                        </button>
+                    </div>
+                </div>
+                <div class="h-56 px-2 pb-3">
+                    <canvas id="chart60s"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- DIAGNOSIS & ACTIONS -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="md:col-span-3 bg-teal-50 border border-teal-100 p-6 rounded-xl relative">
+                <div class="absolute top-4 right-4 text-teal-200"><i class="fa-solid fa-user-doctor text-4xl"></i></div>
+                <h3 class="text-sm font-bold text-teal-800 uppercase tracking-wide mb-2">Prakriti Analysis</h3>
+                <p id="diagnosisText" class="text-teal-900 text-lg font-medium">Waiting for data...</p>
+                <p id="recommendationText" class="text-sm text-teal-600 mt-2 whitespace-pre-line">Check sensor
+                    connection.</p>
+            </div>
+            <div class="flex flex-col gap-3">
+                <button onclick="saveSession()"
+                    class="bg-gray-800 hover:bg-gray-700 text-white py-3 rounded-lg text-sm shadow-lg transition flex justify-center items-center"><i
+                        class="fa-solid fa-floppy-disk mr-2"></i> Save Record</button>
+                <button onclick="generatePDF()"
+                    class="bg-blue-600 hover:bg-blue-500 text-white py-3 rounded-lg text-sm shadow-lg transition flex justify-center items-center"><i
+                        class="fa-solid fa-file-pdf mr-2"></i> Download Report</button>
+            </div>
+        </div>
+
+        <!-- SESSION HISTORY TABLE -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mb-8">
+            <div class="p-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
+                <h3 class="font-bold text-gray-600 text-sm">Recent Session History</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-gray-50 text-gray-500">
+                        <tr>
+                            <th class="px-4 py-3">Time</th>
+                            <th class="px-4 py-3">Patient</th>
+                            <th class="px-4 py-3">Vata</th>
+                            <th class="px-4 py-3">Pitta</th>
+                            <th class="px-4 py-3">Kapha</th>
+                            <th class="px-4 py-3">Diagnosis</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody" class="divide-y divide-gray-100"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- ADMIN DASHBOARD -->
+    <main id="adminView" class="container mx-auto px-4 py-6 max-w-6xl hidden fade-in">
+        <div class="flex justify-between items-center mb-8 bg-slate-800 text-white p-6 rounded-xl shadow-lg">
+            <div>
+                <h2 class="text-2xl font-bold">Admin Dashboard</h2>
+                <p class="text-slate-300 text-sm">Hospital Analytics & Records</p>
+            </div>
+            <button onclick="logoutAdmin()" class="bg-red-500 hover:bg-red-600 px-4 py-2 rounded text-sm font-bold"><i
+                    class="fa-solid fa-right-from-bracket mr-2"></i> Logout</button>
+        </div>
+
+        <!-- Analytics Controls -->
+        <div class="flex justify-between items-center mb-6">
+            <div class="bg-white p-1 rounded-lg border border-gray-200 inline-flex">
+                <button onclick="filterAnalytics('daily')"
+                    class="filter-btn active-filter px-4 py-1.5 rounded-md text-sm font-medium transition bg-teal-600 text-white">Daily</button>
+                <button onclick="filterAnalytics('weekly')"
+                    class="filter-btn px-4 py-1.5 rounded-md text-sm font-medium text-gray-500 hover:bg-gray-100 transition">Weekly</button>
+                <button onclick="filterAnalytics('monthly')"
+                    class="filter-btn px-4 py-1.5 rounded-md text-sm font-medium text-gray-500 hover:bg-gray-100 transition">Monthly</button>
+            </div>
+            <button onclick="downloadAnalyticsReport()"
+                class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm shadow transition"><i
+                    class="fa-solid fa-file-excel mr-2"></i> Export CSV</button>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-teal-500">
+                <div class="text-gray-400 text-xs font-bold uppercase mb-1">Total Patients</div>
+                <div class="text-3xl font-bold text-gray-800" id="statTotal">0</div>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-blue-400">
+                <div class="text-gray-400 text-xs font-bold uppercase mb-1">Vata Dominant</div>
+                <div class="text-3xl font-bold text-gray-800" id="statVata">0</div>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-orange-400">
+                <div class="text-gray-400 text-xs font-bold uppercase mb-1">Pitta Dominant</div>
+                <div class="text-3xl font-bold text-gray-800" id="statPitta">0</div>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-green-400">
+                <div class="text-gray-400 text-xs font-bold uppercase mb-1">Kapha Dominant</div>
+                <div class="text-3xl font-bold text-gray-800" id="statKapha">0</div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+            <div class="bg-white p-6 rounded-xl shadow-md border border-gray-100">
+                <h3 class="font-bold text-gray-700 mb-4">Dosha Distribution</h3>
+                <div class="h-64"><canvas id="adminPieChart"></canvas></div>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-md border border-gray-100">
+                <h3 class="font-bold text-gray-700 mb-4">Patient Visits Trend</h3>
+                <div class="h-64"><canvas id="adminBarChart"></canvas></div>
+            </div>
+        </div>
+
+        <!-- Admin Table -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="p-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
+                <h3 class="font-bold text-gray-600 text-sm">Full Patient Database</h3>
+                <input type="text" id="adminSearch" placeholder="Search..."
+                    class="pl-4 pr-4 py-1 text-sm border rounded-lg focus:outline-none focus:border-teal-500"
+                    onkeyup="searchAdminTable()">
+            </div>
+            <div class="overflow-x-auto max-h-96">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-gray-100 text-gray-500 sticky top-0">
+                        <tr>
+                            <th class="px-4 py-3">Date</th>
+                            <th class="px-4 py-3">Name</th>
+                            <th class="px-4 py-3">Readings (V/P/K)</th>
+                            <th class="px-4 py-3">Diagnosis</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminTableBody" class="divide-y divide-gray-100"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODALS -->
+    <div id="loginModal"
+        class="modal opacity-0 pointer-events-none fixed w-full h-full top-0 left-0 flex items-center justify-center z-50">
+        <div class="modal-overlay absolute w-full h-full bg-gray-900 opacity-60 backdrop-blur-sm"
+            onclick="toggleAdminLogin()"></div>
+        <div class="modal-container bg-white w-full max-w-sm mx-auto rounded-xl shadow-2xl z-50 p-8">
+            <h2 class="text-2xl font-bold text-center mb-6">Admin Login</h2>
+            <input type="text" id="adminUser" class="w-full border rounded p-2 mb-4" placeholder="admin">
+            <input type="password" id="adminPass" class="w-full border rounded p-2 mb-6" placeholder="admin123">
+            <button onclick="verifyAdmin()" class="w-full bg-teal-700 text-white font-bold py-2 rounded">Login</button>
+        </div>
+    </div>
+
+    <div id="settingsModal"
+        class="modal opacity-0 pointer-events-none fixed w-full h-full top-0 left-0 flex items-center justify-center z-50">
+        <div class="modal-overlay absolute w-full h-full bg-gray-900 opacity-50" onclick="toggleSettings()"></div>
+        <div class="modal-container bg-white w-11/12 md:max-w-md mx-auto rounded shadow-lg z-50 p-6">
+            <h3 class="font-bold text-xl mb-4">Settings</h3>
+            <label class="block mb-2 text-sm">Hospital Name</label><input id="confHospital" value="MIT Academy"
+                class="border w-full p-2 mb-2">
+            <label class="block mb-2 text-sm">Doctor Name</label><input id="confDoctor" value="Dr. Usha Verma"
+                class="border w-full p-2 mb-4">
+            <button onclick="toggleSettings()"
+                class="bg-teal-600 text-white px-4 py-2 rounded font-bold w-full">Save</button>
+        </div>
+    </div>
+
+    <script>
+        // GLOBALS
+        let port, reader, isConnected = false, isPaused = false;
+        let isSimulating = false, demoInterval = null, demoT = 0;
+        let patientName = "Guest", patientAge = 0, patientGender = "Other", historyData = [];
+        let pieChart, barChart;
+
+        // BUFFER CONFIG
+        const bufferSize = 2400; // 60s @ 40Hz
+        let dataBuffer = { v: [], p: [], k: [] };
+        let maxDisplayPoints = 200;
+
+        // CHART INIT
+        const ctx = document.getElementById('pulseChart').getContext('2d');
+        const chartData = {
+            labels: Array(maxDisplayPoints).fill(''),
+            datasets: [
+                { label: 'Vata', data: Array(maxDisplayPoints).fill(null), borderColor: '#60a5fa', borderWidth: 2, tension: 0.4, pointRadius: 0, fill: false },
+                { label: 'Pitta', data: Array(maxDisplayPoints).fill(null), borderColor: '#fb923c', borderWidth: 2, tension: 0.4, pointRadius: 0, fill: false },
+                { label: 'Kapha', data: Array(maxDisplayPoints).fill(null), borderColor: '#4ade80', borderWidth: 2, tension: 0.4, pointRadius: 0, fill: false }
+            ]
+        };
+        const pulseChart = new Chart(ctx, {
+            type: 'line', data: chartData,
+            options: {
+                responsive: true, maintainAspectRatio: false, animation: false,
+                interaction: { mode: 'index', intersect: false },
+                scales: {
+                    x: { display: false },
+                    y: {
+                        display: true,
+                        grid: { color: 'rgba(255,255,255,0.06)' },
+                        ticks: { color: 'rgba(255,255,255,0.4)', font: { size: 10 } },
+                        border: { color: 'transparent' }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: true,
+                        labels: { color: 'rgba(255,255,255,0.7)', boxWidth: 12, font: { size: 11 } }
+                    }
+                }
+            }
+        });
+
+        // ANALYSIS CHARTS INIT
+        let chart10s, chart60s;
+
+        function makeAnalysisChartConfig(label) {
+            const SAMPLE_RATE = 40;
+            return {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        { label: 'Vata', data: [], borderColor: '#60a5fa', backgroundColor: 'rgba(96,165,250,0.08)', borderWidth: 1.5, pointRadius: 0, fill: true, tension: 0.3 },
+                        { label: 'Pitta', data: [], borderColor: '#fb923c', backgroundColor: 'rgba(251,146,60,0.08)', borderWidth: 1.5, pointRadius: 0, fill: true, tension: 0.3 },
+                        { label: 'Kapha', data: [], borderColor: '#4ade80', backgroundColor: 'rgba(74,222,128,0.08)', borderWidth: 1.5, pointRadius: 0, fill: true, tension: 0.3 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: {
+                            display: true,
+                            title: { display: true, text: 'Time (s)', color: '#94a3b8', font: { size: 10 } },
+                            ticks: {
+                                color: '#94a3b8',
+                                font: { size: 9 },
+                                maxTicksLimit: 10,
+                                callback: function (val, idx) {
+                                    // val is index; convert to seconds
+                                    return (idx / SAMPLE_RATE).toFixed(1) + 's';
+                                }
+                            },
+                            grid: { color: 'rgba(0,0,0,0.05)' }
+                        },
+                        y: {
+                            display: true,
+                            // Auto-scale to real data — no fixed min/max
+                            title: { display: true, text: 'IR Count (raw)', color: '#94a3b8', font: { size: 10 } },
+                            ticks: { color: '#94a3b8', font: { size: 9 } },
+                            grid: { color: 'rgba(0,0,0,0.06)' }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: { color: '#475569', boxWidth: 10, font: { size: 10 }, padding: 12 }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                title: (items) => 'T = ' + (items[0].dataIndex / SAMPLE_RATE).toFixed(2) + 's',
+                                label: (item) => item.dataset.label + ': ' + item.parsed.y
+                            }
+                        },
+                        zoom: {
+                            pan: { enabled: true, mode: 'x' },
+                            zoom: {
+                                wheel: { enabled: true },
+                                pinch: { enabled: true },
+                                mode: 'x'
+                            }
+                        }
+                    }
+                }
+            };
+        }
+
+        function initAnalysisCharts() {
+            const c1 = document.getElementById('chart10s').getContext('2d');
+            chart10s = new Chart(c1, makeAnalysisChartConfig('10s'));
+            const c2 = document.getElementById('chart60s').getContext('2d');
+            chart60s = new Chart(c2, makeAnalysisChartConfig('60s'));
+        }
+        initAnalysisCharts();
+
+        // SERIAL CONNECTION
+        function updateUIStatus(connected) {
+            isConnected = connected;
+            const dot = document.getElementById('connectionDot');
+            const status = document.getElementById('connectionStatus');
+            const btn = document.getElementById('connectBtn');
+            if (connected) {
+                dot.classList.replace('bg-red-500', 'bg-green-500');
+                status.innerText = 'Connected';
+                btn.innerHTML = '<i class="fa-solid fa-link-slash mr-2"></i> Disconnect';
+                btn.classList.remove('bg-white', 'text-teal-800');
+                btn.classList.add('bg-red-100', 'text-red-700');
+            } else {
+                dot.classList.replace('bg-green-500', 'bg-red-500');
+                status.innerText = 'Disconnected';
+                btn.innerHTML = '<i class="fa-brands fa-usb mr-2"></i> Connect Device';
+                btn.classList.add('bg-white', 'text-teal-800');
+                btn.classList.remove('bg-red-100', 'text-red-700');
+            }
+        }
+
+
+        // ---- SERIAL CONNECT / DISCONNECT ----
+        async function disconnectSerial() {
+            updateUIStatus(false);
+            if (isSimulating) {
+                isSimulating = false;
+                clearInterval(demoInterval);
+                document.getElementById('demoBtn').classList.replace('bg-purple-800', 'bg-purple-600');
+                document.getElementById('demoBtn').innerHTML = '<i class="fa-solid fa-flask mr-2"></i> Demo Mode';
+            }
+            // Must cancel the reader FIRST — pipeTo() locks the readable stream
+            // until the reader is released, so port.close() would fail otherwise.
+            try { if (reader) { await reader.cancel(); reader = null; } } catch (_) { }
+            try { if (port) { await port.close(); port = null; } } catch (_) { }
+            // Stop live param timer
+            if (liveParamInterval) { clearInterval(liveParamInterval); liveParamInterval = null; }
+        }
+
+        // ---- DEMO MODE ----
+        function toggleDemoMode() {
+            if (isSimulating) {
+                disconnectSerial();
+            } else {
+                if (isConnected) disconnectSerial(); // Stop real serial if running
+                isSimulating = true;
+                updateUIStatus(true);
+                document.getElementById('connectionStatus').innerText = 'Demo Active';
+                document.getElementById('demoBtn').classList.replace('bg-purple-600', 'bg-purple-800');
+                document.getElementById('demoBtn').innerHTML = '<i class="fa-solid fa-flask mr-2"></i> Stop Demo';
+                
+                // Simulate 40Hz data (25ms interval)
+                demoInterval = setInterval(() => {
+                    if (isPaused) return;
+                    demoT += 0.025;
+                    // Base DC + Sine wave AC + Noise
+                    const baseV = 55000, baseP = 52000, baseK = 48000;
+                    // Heart rate ~75 bpm -> 1.25 Hz
+                    const hrHz = 1.25;
+                    const acV = Math.sin(2 * Math.PI * hrHz * demoT) * 400;
+                    const acP = Math.sin(2 * Math.PI * hrHz * demoT + 0.1) * 350;
+                    const acK = Math.sin(2 * Math.PI * hrHz * demoT + 0.2) * 200;
+                    const noise = () => (Math.random() - 0.5) * 50;
+                    
+                    const v = Math.round(baseV + acV + noise());
+                    const p = Math.round(baseP + acP + noise());
+                    const k = Math.round(baseK + acK + noise());
+                    const temp = (36.5 + Math.random()*0.2).toFixed(2);
+                    
+                    processData(`vata:${v} pitta:${p} kapha:${k} temp:${temp}`);
+                }, 25);
+            }
+        }
+
+        document.getElementById('connectBtn').addEventListener('click', async () => {
+            if (isConnected) {
+                await disconnectSerial();
+                return;
+            }
+            if (!("serial" in navigator)) {
+                alert('Web Serial not supported. Please use Chrome or Edge.');
+                return;
+            }
+            try {
+                port = await navigator.serial.requestPort();
+                await port.open({ baudRate: 115200 });
+                updateUIStatus(true);
+                readSerialLoop();
+            } catch (e) {
+                port = null;
+                if (e.name === 'NotFoundError' || e.message.includes('No port selected')) {
+                    console.warn('Port selection cancelled.');
+                } else {
+                    alert('Connection Failed: ' + e.message);
+                }
+            }
+        });
+
+        async function readSerialLoop() {
+            const decoder = new TextDecoderStream();
+            port.readable.pipeTo(decoder.writable);
+            reader = decoder.readable.getReader();
+            let buf = '';
+            try {
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+                    buf += value;
+                    const lines = buf.split('\n');
+                    for (let i = 0; i < lines.length - 1; i++) {
+                        if (lines[i].trim()) processData(lines[i].trim());
+                    }
+                    buf = lines[lines.length - 1];
+                }
+            } catch (e) {
+                // Stream ended (device unplugged, etc.) — clean up
+                await disconnectSerial();
+            }
+        }
+
+
+        // Pending buffer: accumulate CH0, CH1, CH2 lines before plotting
+        let _pending = { v: null, p: null, k: null };
+
+        let cV = 0, cP = 0, cK = 0, cT = 0;
+        function processData(str) {
+            if (isPaused) return;
+
+            // ── Skip pure separator lines (----, ====, etc.) ──────────────
+            if (/^[-=*\s]+$/.test(str)) return;
+
+            // ── Real Arduino format: "CH0 IR: 55432" / "CH1 IR: 52341 | BPM: 72" ──
+            const chMatch = str.match(/CH(\d)\s+IR:\s*(\d+)/i);
+            if (chMatch) {
+                const ch  = parseInt(chMatch[1]);
+                const val = parseInt(chMatch[2]);
+                if (ch === 0) _pending.v = val;
+                if (ch === 1) _pending.p = val;
+                if (ch === 2) {
+                    _pending.k = val;
+                    // All 3 channels received → push one point to chart
+                    if (_pending.v !== null && _pending.p !== null) {
+                        cV = _pending.v; cP = _pending.p; cK = _pending.k;
+                        setStatus('statusVata',  cV);
+                        setStatus('statusPitta', cP);
+                        setStatus('statusKapha', cK);
+                        updateDashboard(cV, cP, cK);
+                        _pending = { v: null, p: null, k: null };
+                    }
+                }
+                return;
+            }
+
+            // ── Temperature: "Temperature: 36.5 C" ───────────────────────
+            const tCh = str.match(/Temperature:\s*([\d.]+)/i);
+            if (tCh) {
+                cT = parseFloat(tCh[1]);
+                const tempEl = document.getElementById('tempValue');
+                if (tempEl) tempEl.innerText = isNaN(cT) ? '—' : cT.toFixed(1);
+                return;
+            }
+
+            // ── Demo / legacy format: "vata:12345 pitta:12345 kapha:12345 temp:36.5" ──
+            const vM = str.match(/vata:(\d+)/i);
+            const pM = str.match(/pitta:(\d+)/i);
+            const kM = str.match(/kapha:(\d+)/i);
+            const tM = str.match(/temp:([\d.]+)/i);
+            if (vM && pM && kM) {
+                cV = parseInt(vM[1]); cP = parseInt(pM[1]); cK = parseInt(kM[1]);
+                setStatus('statusVata', cV); setStatus('statusPitta', cP); setStatus('statusKapha', cK);
+                updateDashboard(cV, cP, cK);
+            }
+            if (tM) {
+                cT = parseFloat(tM[1]);
+                const tempEl = document.getElementById('tempValue');
+                if (tempEl) tempEl.innerText = isNaN(cT) ? '—' : cT.toFixed(1);
+            }
+        }
+
+        // ---- LIVE PARAMETER COMPUTATION ----
+        // Arduino sends at 10 Hz (delay 100ms)
+        const LIVE_SR = 10;
+        let liveParamInterval = null;
+
+        function computeLiveMetrics(buf) {
+            // Need at least 1s of data (10 samples @ 10Hz)
+            if (!buf || buf.length < 10) return null;
+            const seg = buf.slice(-LIVE_SR * 30); // last 30s max
+            const n = seg.length;
+
+            // 1. Remove DC baseline (mean) to get AC component
+            const mean = seg.reduce((a, b) => a + b, 0) / n;
+            const ac = seg.map(x => x - mean);
+
+            // 2. Peak detection on AC signal
+            //    Min distance between peaks = 0.4s = 4 samples (max ~150 BPM)
+            const minDist = Math.max(3, Math.floor(0.4 * LIVE_SR));
+            const maxV = Math.max(...ac);
+            const minV = Math.min(...ac);
+            const thresh = minV + (maxV - minV) * 0.4; // 40% of swing
+            const peaks = [];
+            for (let i = 1; i < n - 1; i++) {
+                if (ac[i] > ac[i - 1] && ac[i] > ac[i + 1] && ac[i] >= thresh) {
+                    if (!peaks.length || i - peaks[peaks.length - 1] >= minDist) {
+                        peaks.push(i);
+                    } else if (ac[i] > ac[peaks[peaks.length - 1]]) {
+                        peaks[peaks.length - 1] = i; // replace with higher peak
+                    }
+                }
+            }
+
+            // 3. BPM from peak count
+            const durationMin = n / LIVE_SR / 60;
+            const bpm = peaks.length > 1 && durationMin > 0
+                ? Math.round(peaks.length / durationMin)
+                : null;
+
+            // 4. Frequency (Hz) = BPM / 60
+            const freqHz = bpm ? (bpm / 60).toFixed(3) : null;
+
+            // 5. Amplitude as % of mean (AC swing relative to DC baseline)
+            const amp = mean > 0
+                ? ((maxV - minV) / mean * 100).toFixed(1)
+                : (maxV - minV).toFixed(0);
+
+            // 6. HRV SDNN from RR intervals
+            let sdnn = null;
+            if (peaks.length >= 3) {
+                const rr = [];
+                for (let i = 1; i < peaks.length; i++)
+                    rr.push((peaks[i] - peaks[i - 1]) / LIVE_SR * 1000); // ms
+                const meanRR = rr.reduce((a, b) => a + b, 0) / rr.length;
+                sdnn = Math.round(Math.sqrt(
+                    rr.reduce((s, x) => s + (x - meanRR) ** 2, 0) / rr.length
+                ));
+            }
+
+            // 7. Pulse width = average half-period between peaks
+            const pw = peaks.length > 1
+                ? ((peaks[peaks.length - 1] - peaks[0]) / (peaks.length - 1) / LIVE_SR / 2).toFixed(3)
+                : null;
+
+            return { bpm, freqHz, amp, sdnn, pw };
+        }
+
+        // Chart instances for live param bar charts
+        let vataBarInst = null, pittaBarInst = null, kaphaBarInst = null;
+
+        function updateLiveParamChart(id, metrics, color) {
+            const ctx = document.getElementById(id);
+            if (!ctx) return;
+            const labels = ['BPM', 'Freq×10', 'Amp%', 'HRV/10', 'PW×100'];
+            const data = [
+                metrics.bpm ?? 0,
+                metrics.freqHz ? parseFloat(metrics.freqHz) * 10 : 0,
+                metrics.amp ? parseFloat(metrics.amp) : 0,
+                metrics.sdnn ? metrics.sdnn / 10 : 0,
+                metrics.pw ? parseFloat(metrics.pw) * 100 : 0
+            ];
+            const cfg = {
+                type: 'bar',
+                data: { labels, datasets: [{ data, backgroundColor: color, borderRadius: 4 }] },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: '#6b7280', font: { size: 8 } }, grid: { display: false } },
+                        y: { display: false }
+                    }
+                }
+            };
+            if (id === 'vataLiveChart') { if (vataBarInst) vataBarInst.destroy(); vataBarInst = new Chart(ctx, cfg); }
+            if (id === 'pittaLiveChart') { if (pittaBarInst) pittaBarInst.destroy(); pittaBarInst = new Chart(ctx, cfg); }
+            if (id === 'kaphaLiveChart') { if (kaphaBarInst) kaphaBarInst.destroy(); kaphaBarInst = new Chart(ctx, cfg); }
+        }
+
+        function startLiveParamCompute() {
+            if (liveParamInterval) return;
+            liveParamInterval = setInterval(() => {
+                const channels = { v: dataBuffer.v, p: dataBuffer.p, k: dataBuffer.k };
+                const map = {
+                    v: { dosha: 'vata', chartId: 'vataLiveChart', color: '#60a5fa' },
+                    p: { dosha: 'pitta', chartId: 'pittaLiveChart', color: '#fb923c' },
+                    k: { dosha: 'kapha', chartId: 'kaphaLiveChart', color: '#4ade80' }
+                };
+                Object.entries(channels).forEach(([ch, buf]) => {
+                    const m = computeLiveMetrics(buf);
+                    const { dosha, chartId, color } = map[ch];
+                    if (!m) return;
+                    document.getElementById(`${dosha}_live_pulseRate`).innerText = m.bpm ?? '—';
+                    document.getElementById(`${dosha}_live_frequency`).innerText = m.freqHz ?? '—';
+                    document.getElementById(`${dosha}_live_amplitude`).innerText = m.amp ?? '—';
+                    document.getElementById(`${dosha}_live_pwidth`).innerText = m.pw ?? '—';
+                    document.getElementById(`${dosha}_live_hrv`).innerText = m.sdnn ?? '—';
+                    updateLiveParamChart(chartId, m, color);
+                });
+            }, 3000); // update every 3s
+        }
+
+        function updateDashboard(v, p, k) {
+            if (isPaused) return;
+            startLiveParamCompute();
+            dataBuffer.v.push(v); dataBuffer.p.push(p); dataBuffer.k.push(k);
+            if (dataBuffer.v.length > bufferSize) { dataBuffer.v.shift(); dataBuffer.p.shift(); dataBuffer.k.shift(); }
+
+            // Show raw IR values with comma formatting
+            document.getElementById('vataValue').innerText = v.toLocaleString();
+            document.getElementById('pittaValue').innerText = p.toLocaleString();
+            document.getElementById('kaphaValue').innerText = k.toLocaleString();
+
+            chartData.datasets[0].data.push(v);
+            chartData.datasets[1].data.push(p);
+            chartData.datasets[2].data.push(k);
+            while (chartData.datasets[0].data.length > maxDisplayPoints) chartData.datasets.forEach(ds => ds.data.shift());
+            pulseChart.update('none');
+            analyze(v, p, k);
+        }
+
+        // CONTROLS
+        function updateZoom(val) {
+            maxDisplayPoints = parseInt(val);
+            document.getElementById('zoomLabel').innerText = Math.round(maxDisplayPoints / 40) + "s";
+            while (chartData.datasets[0].data.length > maxDisplayPoints) chartData.datasets.forEach(ds => ds.data.shift());
+            while (chartData.datasets[0].data.length < maxDisplayPoints) chartData.datasets.forEach(ds => ds.data.unshift(null));
+        }
+        function togglePlayPause() {
+            if (isPaused) {
+                resumeGraph();
+            } else {
+                pauseGraph();
+            }
+        }
+        function pauseGraph() {
+            isPaused = true;
+            // Update button to show "Play" (resume) state
+            const btn = document.getElementById('btnPlayPause');
+            const icon = document.getElementById('btnPlayPauseIcon');
+            const label = document.getElementById('btnPlayPauseLabel');
+            btn.classList.remove('bg-teal-600', 'hover:bg-teal-700');
+            btn.classList.add('bg-amber-500', 'hover:bg-amber-600');
+            icon.className = 'fa-solid fa-play text-xs';
+            label.innerText = 'Resume';
+            // Stop live dot animation
+            const dot = document.getElementById('liveDot');
+            dot.querySelector('span:first-child').classList.remove('animate-ping');
+            dot.querySelector('span:last-child').classList.replace('bg-red-500', 'bg-gray-400');
+
+            // Populate Analysis Charts with proper time-indexed labels
+            document.getElementById('analysisSection').classList.remove('hidden');
+
+            // 10s chart — last 400 samples (10s @ 40Hz)
+            const seg10 = dataBuffer.v.slice(-400);
+            const len10 = seg10.length;
+            chart10s.data.labels = Array.from({ length: len10 }, (_, i) => i);
+            chart10s.data.datasets[0].data = dataBuffer.v.slice(-len10);
+            chart10s.data.datasets[1].data = dataBuffer.p.slice(-len10);
+            chart10s.data.datasets[2].data = dataBuffer.k.slice(-len10);
+            chart10s.resetZoom();
+            chart10s.update();
+
+            // 60s chart — full buffer (up to 2400 samples)
+            const len60 = dataBuffer.v.length;
+            chart60s.data.labels = Array.from({ length: len60 }, (_, i) => i);
+            chart60s.data.datasets[0].data = [...dataBuffer.v];
+            chart60s.data.datasets[1].data = [...dataBuffer.p];
+            chart60s.data.datasets[2].data = [...dataBuffer.k];
+            chart60s.resetZoom();
+            chart60s.update();
+        }
+        function resumeGraph() {
+            isPaused = false;
+            // Update button back to "Pause" state
+            const btn = document.getElementById('btnPlayPause');
+            const icon = document.getElementById('btnPlayPauseIcon');
+            const label = document.getElementById('btnPlayPauseLabel');
+            btn.classList.remove('bg-amber-500', 'hover:bg-amber-600');
+            btn.classList.add('bg-teal-600', 'hover:bg-teal-700');
+            icon.className = 'fa-solid fa-pause text-xs';
+            label.innerText = 'Pause';
+            // Restore live dot animation
+            const dot = document.getElementById('liveDot');
+            dot.querySelector('span:first-child').classList.add('animate-ping');
+            dot.querySelector('span:last-child').classList.replace('bg-gray-400', 'bg-red-500');
+            document.getElementById('analysisSection').classList.add('hidden');
+        }
+        function resetGraph() {
+            dataBuffer = { v: [], p: [], k: [] };
+            chartData.datasets.forEach(ds => ds.data.fill(null));
+            pulseChart.update();
+            // If paused, resume automatically
+            if (isPaused) resumeGraph();
+        }
+        function setStatus(id, rawIR) {
+            const el = document.getElementById(id);
+            // MAX30102: IR > 5000 raw counts = finger on sensor
+            if (rawIR > 5000) {
+                el.classList.replace('bg-red-500', 'bg-green-500');
+                el.title = 'Finger Detected';
+            } else {
+                el.classList.replace('bg-green-500', 'bg-red-500');
+                el.title = 'No Finger';
+            }
+        }
+
+        // ANALYSIS & DATA
+        function analyze(v, p, k) {
+            const diag = document.getElementById('diagnosisText');
+            const rec = document.getElementById('recommendationText');
+            // Raw IR: < 5000 on all = no finger
+            if (v < 5000 && p < 5000 && k < 5000) {
+                diag.innerText = 'No Finger Detected';
+                rec.innerText = 'Place finger on sensor.';
+                return;
+            }
+            let dV = v, dP = p, dK = k;
+            if (patientAge > 60) dV *= 1.1;
+            let d = '', r = '';
+            if (dV > dP && dV > dK) { d = 'Vata Dominant'; r = 'Suggestion:\n• Diet: Eat warm, oily, cooked foods. Avoid cold salads.\n• Lifestyle: Maintain regular sleep. Gentle yoga.'; }
+            else if (dP > dV && dP > dK) { d = 'Pitta Dominant'; r = 'Suggestion:\n• Diet: Favor cooling foods like sweet fruits. Avoid spicy.\n• Lifestyle: Avoid midday heat. Swimming.'; }
+            else if (dK > dV && dK > dP) { d = 'Kapha Dominant'; r = 'Suggestion:\n• Diet: Eat light, warm, spicy foods. Avoid dairy/sweets.\n• Lifestyle: Vigorous exercise. Dry massage.'; }
+            else { d = 'Tridosha Balanced'; r = 'Suggestion:\nMaintain your current balanced lifestyle.'; }
+            diag.innerText = d;
+            rec.innerText = r;
+        }
+
+        // HISTORY & ADMIN LOGIC
+        function saveSession() {
+            historyData = JSON.parse(localStorage.getItem('nadiHistory') || '[]');
+            const rec = {
+                timestamp: new Date().toISOString(), displayTime: new Date().toLocaleString(),
+                name: patientName, v: cV, p: cP, k: cK, diagnosis: document.getElementById('diagnosisText').innerText
+            };
+            historyData.unshift(rec);
+            localStorage.setItem('nadiHistory', JSON.stringify(historyData));
+            loadHistory(); updateAdminDashboard(); alert("Saved");
+        }
+
+        function loadHistory() {
+            historyData = JSON.parse(localStorage.getItem('nadiHistory') || '[]');
+            const tbody = document.getElementById('historyTableBody'); tbody.innerHTML = "";
+            historyData.slice(0, 5).forEach(r => tbody.innerHTML += `<tr class="border-b hover:bg-gray-50"><td class="p-2 text-gray-500">${r.displayTime}</td><td class="p-2 font-medium">${r.name}</td><td class="p-2 text-blue-600 font-mono">${r.v}</td><td class="p-2 text-orange-600 font-mono">${r.p}</td><td class="p-2 text-green-600 font-mono">${r.k}</td><td class="p-2 text-xs font-bold text-teal-700">${r.diagnosis}</td></tr>`);
+        }
+
+        // ADMIN FEATURES
+        function toggleAdminLogin() { document.getElementById('loginModal').classList.toggle('opacity-0'); document.getElementById('loginModal').classList.toggle('pointer-events-none'); }
+        function verifyAdmin() {
+            if (document.getElementById('adminUser').value === "admin" && document.getElementById('adminPass').value === "admin123") {
+                toggleAdminLogin(); document.getElementById('patientView').classList.add('hidden'); document.getElementById('adminView').classList.remove('hidden'); updateAdminDashboard();
+            } else alert("Invalid (admin/admin123)");
+        }
+        function logoutAdmin() { document.getElementById('adminView').classList.add('hidden'); document.getElementById('patientView').classList.remove('hidden'); }
+
+        function updateAdminDashboard(filter = 'daily') {
+            historyData = JSON.parse(localStorage.getItem('nadiHistory') || '[]');
+            // Stats
+            document.getElementById('statTotal').innerText = historyData.length;
+            document.getElementById('statVata').innerText = historyData.filter(r => r.diagnosis.includes("Vata")).length;
+            document.getElementById('statPitta').innerText = historyData.filter(r => r.diagnosis.includes("Pitta")).length;
+            document.getElementById('statKapha').innerText = historyData.filter(r => r.diagnosis.includes("Kapha")).length;
+
+            // Table
+            const tbody = document.getElementById('adminTableBody'); tbody.innerHTML = "";
+            historyData.forEach(r => tbody.innerHTML += `<tr class="border-b"><td class="p-3">${r.displayTime}</td><td class="p-3 font-medium">${r.name}</td><td class="p-3">${r.v}/${r.p}/${r.k}</td><td class="p-3 text-teal-700">${r.diagnosis}</td></tr>`);
+
+            // Charts
+            renderAdminCharts(historyData);
+        }
+
+        function renderAdminCharts(data) {
+            const v = data.filter(r => r.diagnosis.includes("Vata")).length;
+            const p = data.filter(r => r.diagnosis.includes("Pitta")).length;
+            const k = data.filter(r => r.diagnosis.includes("Kapha")).length;
+
+            if (pieChart) pieChart.destroy();
+            pieChart = new Chart(document.getElementById('adminPieChart'), {
+                type: 'doughnut', data: { labels: ['Vata', 'Pitta', 'Kapha'], datasets: [{ data: [v, p, k], backgroundColor: ['#3b82f6', '#f97316', '#22c55e'] }] }
+            });
+
+            if (barChart) barChart.destroy();
+            barChart = new Chart(document.getElementById('adminBarChart'), {
+                type: 'bar', data: { labels: ['Visits'], datasets: [{ label: 'Total', data: [data.length], backgroundColor: '#0d9488' }] }
+            });
+        }
+
+        function filterAnalytics(type) {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.replace('bg-teal-600', 'text-gray-500'));
+            // Simplified for demo: just reloads all. In real app, filter date here.
+            updateAdminDashboard();
+        }
+
+        function downloadAnalyticsReport() {
+            let csv = "Date,Name,Vata,Pitta,Kapha,Diagnosis\n";
+            historyData.forEach(r => csv += `${r.displayTime},${r.name},${r.v},${r.p},${r.k},${r.diagnosis}\n`);
+            const link = document.createElement("a"); link.href = "data:text/csv;charset=utf-8," + encodeURI(csv); link.download = "analytics.csv"; link.click();
+        }
+        function searchAdminTable() {
+            const term = document.getElementById('adminSearch').value.toLowerCase();
+            document.querySelectorAll('#adminTableBody tr').forEach(r => r.style.display = r.innerText.toLowerCase().includes(term) ? '' : 'none');
+        }
+
+        // OTHER UI & PDF
+        function toggleSettings() { document.getElementById('settingsModal').classList.toggle('opacity-0'); document.getElementById('settingsModal').classList.toggle('pointer-events-none'); }
+        // CAPTURE & ANALYSIS
+        const SAMPLE_RATE = 40; // Hz (matches bufferSize comment)
+        let captureActive = false, captureTimer = null;
+        function startSession() {
+            patientName = document.getElementById('pName').value || "Guest"; patientAge = document.getElementById('pAge').value;
+            // reset buffers and start 60s capture
+            dataBuffer = { v: [], p: [], k: [] };
+            chartData.datasets.forEach(ds => ds.data = []);
+            pulseChart.update();
+            captureActive = true;
+            const info = `Capturing for 60s...`;
+            alert(info);
+            if (!isConnected) {
+                alert('Please connect a device first to start a session.');
+                return;
+            }
+            if (captureTimer) clearTimeout(captureTimer);
+            captureTimer = setTimeout(() => { endCapture(); }, 60000);
+        }
+
+        function endCapture() {
+            captureActive = false;
+            if (isSimulating) { /* keep demo running but stop capture results */ }
+            // compute metrics for full 60s and best 30s
+            const results = {
+                full60: {}, best30: {}
+            };
+            try {
+                results.full60 = computeMetricsWindow(dataBuffer, 0, dataBuffer.v.length);
+                // find best 30s window (30*40 = 1200 samples)
+                const winSamples = Math.floor(30 * SAMPLE_RATE);
+                const bestIdx = findBestWindowIndex(dataBuffer.v, winSamples);
+                if (bestIdx >= 0) results.best30 = computeMetricsWindow(dataBuffer, bestIdx, bestIdx + winSamples);
+            } catch (e) { console.warn('Error computing metrics', e); }
+            renderCaptureResults(results);
+            // populate connected-device live parameter panel
+            try { populateLiveData(results); } catch (e) { console.warn('populateLiveData error', e); }
+            // compare with mat JSON (if loaded)
+            try { const j = window._matJson || {}; renderComparison(j, results); } catch (e) { }
+        }
+
+        function findBestWindowIndex(arr, winSamples) {
+            if (!arr || arr.length < winSamples) return -1;
+            // choose window with largest mean absolute amplitude (simple quality proxy)
+            let best = 0, bestScore = -Infinity;
+            for (let i = 0; i <= arr.length - winSamples; i += Math.max(1, Math.floor(winSamples / 10))) {
+                const seg = arr.slice(i, i + winSamples);
+                const score = seg.reduce((s, v) => s + Math.abs(v), 0) / seg.length;
+                if (score > bestScore) { bestScore = score; best = i; }
+            }
+            return best;
+        }
+
+        function computeMetricsWindow(buf, startIdx, endIdx) {
+            const res = { v: {}, p: {}, k: {}, meta: { samples: endIdx - startIdx, seconds: (endIdx - startIdx) / SAMPLE_RATE } };
+            ['v', 'p', 'k'].forEach((ch, ci) => {
+                let arr = (buf[ch] || []).slice(startIdx, endIdx);
+                // apply bandpass-like smoothing: remove slow baseline (high-pass) and smooth (low-pass)
+                arr = bandpassFilter(arr, SAMPLE_RATE, 0.8, 8); // keep 0.8-8 Hz (typical pulse range)
+                if (arr.length < 10) { res[ch] = null; return; }
+                // improved peak detection
+                const peaks = findPeaks(arr, { minHeightFactor: 0.35, minDistanceSamples: Math.floor(0.4 * SAMPLE_RATE) });
+                // pulse rate BPM
+                const durationMin = arr.length / SAMPLE_RATE / 60;
+                const pulseCount = peaks.length;
+                const bpm = durationMin > 0 ? Math.round(pulseCount / durationMin) : null;
+
+                // HRV SDNN (ms)
+                let sdnn = null;
+                if (peaks.length >= 2) {
+                    const rrSamples = [];
+                    for (let i = 1; i < peaks.length; i++) rrSamples.push(peaks[i] - peaks[i - 1]);
+                    const rrMs = rrSamples.map(s => s / SAMPLE_RATE * 1000);
+                    const meanRR = rrMs.reduce((a, b) => a + b, 0) / rrMs.length;
+                    const varRR = rrMs.reduce((s, x) => (s + (x - meanRR) * (x - meanRR)), 0) / rrMs.length;
+                    sdnn = Math.round(Math.sqrt(varRR));
+                }
+
+                // amplitude as mean peak value minus baseline
+                const amp = peaks.length ? Math.round(peaks.reduce((s, i) => s + arr[i], 0) / peaks.length - mean) : Math.round(Math.max(...arr) - Math.min(...arr));
+
+                // frequency estimate via FFT (simple): find peak freq using zero-padded FFT
+                let freqHz = null;
+                try {
+                    const N = 512;
+                    const pad = new Array(N).fill(0);
+                    for (let i = 0; i < Math.min(arr.length, N); i++) pad[i] = arr[i] - mean;
+                    // compute naive FFT magnitude
+                    const re = new Array(N).fill(0), im = new Array(N).fill(0);
+                    for (let k = 0; k < N / 2; k++) {
+                        let r = 0, imv = 0;
+                        for (let n = 0; n < N; n++) { const ang = -2 * Math.PI * k * n / N; r += pad[n] * Math.cos(ang); imv += pad[n] * Math.sin(ang); }
+                        re[k] = Math.sqrt(r * r + imv * imv);
+                    }
+                    // find max at k>0
+                    let kmax = 1, vmax = re[1];
+                    for (let k = 2; k < N / 2; k++) if (re[k] > vmax) { vmax = re[k]; kmax = k; }
+                    freqHz = (kmax * SAMPLE_RATE / N);
+                    freqHz = Math.round(freqHz * 100) / 100;
+                } catch (e) { freqHz = null; }
+
+                // pulse width estimate: average width at half max for peaks
+                let pwidth = null;
+
+                // Simple bandpass filter using FFT-based windowing (works on short arrays)
+                function bandpassFilter(signal, fs, fLow, fHigh) {
+                    if (!signal || signal.length < 8) return signal.slice();
+                    // zero-pad to next power of two
+                    const n = 1 << Math.ceil(Math.log2(signal.length));
+                    const re = new Array(n).fill(0), im = new Array(n).fill(0);
+                    const mean = signal.reduce((a, b) => a + b, 0) / signal.length;
+                    for (let i = 0; i < signal.length; i++) re[i] = signal[i] - mean;
+                    // naive DFT for small n (since n will be modest)
+                    const mag = new Array(n).fill(0);
+                    for (let k = 0; k < n; k++) {
+                        let r = 0, imv = 0;
+                        for (let t = 0; t < n; t++) { const s = re[t] || 0; const ang = -2 * Math.PI * k * t / n; r += s * Math.cos(ang); imv += s * Math.sin(ang); }
+                        mag[k] = Math.sqrt(r * r + imv * imv);
+                        re[k] = r; im[k] = imv;
+                    }
+                    const df = fs / n;
+                    const kLow = Math.max(0, Math.floor(fLow / df));
+                    const kHigh = Math.min(Math.floor(fHigh / df), Math.floor(n / 2));
+                    // zero out outside band
+                    for (let k = 0; k < n; k++) {
+                        if (k < kLow || k > kHigh) { re[k] = 0; im[k] = 0; }
+                    }
+                    // inverse DFT
+                    const out = new Array(signal.length).fill(0);
+                    for (let t = 0; t < signal.length; t++) {
+                        let val = 0;
+                        for (let k = 0; k < n; k++) { const ang = 2 * Math.PI * k * t / n; val += re[k] * Math.cos(ang) - im[k] * Math.sin(ang); }
+                        out[t] = val / n + mean;
+                    }
+                    return out;
+                }
+
+                // Robust peak finder: returns indices of peaks
+                function findPeaks(arr, opts) {
+                    opts = opts || {}; const minHeightFactor = opts.minHeightFactor || 0.3; const minDistance = opts.minDistanceSamples || 20;
+                    const maxv = Math.max(...arr); const minv = Math.min(...arr); const threshold = minv + (maxv - minv) * minHeightFactor;
+                    const peaks = [];
+                    for (let i = 1; i < arr.length - 1; i++) {
+                        if (arr[i] > arr[i - 1] && arr[i] > arr[i + 1] && arr[i] >= threshold) {
+                            // enforce min distance
+                            if (peaks.length && i - peaks[peaks.length - 1] < minDistance) {
+                                // keep the higher peak
+                                if (arr[i] > arr[peaks[peaks.length - 1]]) peaks[peaks.length - 1] = i;
+                            } else peaks.push(i);
+                        }
+                    }
+                    return peaks;
+                }
+                if (peaks.length) {
+                    const widths = [];
+                    for (const pi of peaks) {
+                        const half = arr[pi] / 2;
+                        let l = pi, r = pi;
+                        while (l > 0 && arr[l] > half) l--; while (r < arr.length && arr[r] > half) r++;
+                        widths.push((r - l) / SAMPLE_RATE);
+                    }
+                    pwidth = Math.round((widths.reduce((a, b) => a + b, 0) / widths.length) * 1000) / 1000;
+                }
+
+                res[ch] = { BPM: bpm, FrequencyHz: freqHz, Amplitude: amp, PulseWidth_s: pwidth, HRV_SDNN_ms: sdnn, peaks: peaks.length };
+            });
+            return res;
+        }
+
+        function renderCaptureResults(results) {
+            // create or update a results panel
+            let panel = document.getElementById('captureResults');
+            if (!panel) {
+                const container = document.createElement('div'); container.id = 'captureResults'; container.className = 'bg-white p-4 rounded-xl shadow-md mb-8 border border-gray-100';
+                container.innerHTML = `<h3 class="text-sm font-bold text-gray-600 mb-3">Capture Results</h3>
+                    <div id="resultsInner" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>`;
+                document.getElementById('matDataSection').after(container);
+                panel = container;
+            }
+            const inner = document.getElementById('resultsInner'); inner.innerHTML = '';
+            // Full 60s
+            inner.innerHTML += `<div class="p-3 bg-slate-50 rounded"><h4 class="text-xs font-semibold text-gray-600 mb-2">Best 1min (Full)</h4>${renderMetricsHTML(results.full60)}</div>`;
+            inner.innerHTML += `<div class="p-3 bg-slate-50 rounded"><h4 class="text-xs font-semibold text-gray-600 mb-2">Best 30s</h4>${renderMetricsHTML(results.best30)}</div>`;
+        }
+
+        function renderMetricsHTML(metrics) {
+            if (!metrics) return '<div class="text-sm text-gray-500">Not available</div>';
+            const make = (ch, name) => {
+                const m = metrics[ch];
+                if (!m) return `<div><strong>${name}</strong>: N/A</div>`;
+                return `<div class="text-sm text-gray-700 mb-2"><strong>${name}</strong><div class="text-xs">BPM: ${m.BPM ?? '—'} | Freq: ${m.FrequencyHz ?? '—'} Hz | Amp: ${m.Amplitude ?? '—'} | PWidth: ${m.PulseWidth_s ?? '—'} s | HRV(SDNN): ${m.HRV_SDNN_ms ?? '—'} ms</div></div>`;
+            };
+            return `<div>${make('v', 'Vata')}${make('p', 'Pitta')}${make('k', 'Kapha')}</div>`;
+        }
+
+        function renderComparison(matJson, results) {
+            // show a comparison table between mat values (if any) and measured values (full60)
+            const mat = matJson || {};
+            const measured = results.full60 || {};
+            let comp = document.getElementById('comparisonPanel');
+            if (!comp) {
+                comp = document.createElement('div'); comp.id = 'comparisonPanel'; comp.className = 'bg-white p-4 rounded-xl shadow-sm border border-gray-100 mb-8';
+                comp.innerHTML = `<h3 class="text-sm font-bold text-gray-600 mb-3">Comparison: MAT vs Actual</h3><div id="compInner"></div>`;
+                document.getElementById('captureResults').after(comp);
+            }
+            const keys = ['Pulse Rate (BPM)', 'Frequency (Hz)', 'Amplitude (A.U.)', 'Pulse Width (s)', 'HRV (SDNN ms)'];
+            const rows = ['<table class="w-full text-sm"><thead><tr><th></th><th>MAT</th><th>Actual</th><th>Diff</th></tr></thead><tbody>'];
+            ['vata', 'pitta', 'kapha'].forEach(ch => {
+                rows.push(`<tr class="border-t"><td class="p-2 font-bold text-gray-700">${ch.toUpperCase()}</td><td class="p-2">${formatMatField(mat[ch])}</td><td class="p-2">${formatMeasuredField(measured[ch])}</td><td class="p-2">${formatDiff(mat[ch], measured[ch])}</td></tr>`);
+            });
+            rows.push('</tbody></table>');
+            document.getElementById('compInner').innerHTML = rows.join('');
+        }
+
+        function formatMatField(obj) { if (!obj) return '—'; return `BPM:${obj['Pulse Rate (BPM)'] ?? '—'} F:${obj['Frequency (Hz)'] ?? '—'} A:${obj['Amplitude (A.U.)'] ?? '—'} PW:${obj['Pulse Width (s)'] ?? '—'} HRV:${obj['HRV (SDNN ms)'] ?? '—'}`; }
+        function formatMeasuredField(m) { if (!m) return '—'; return `BPM:${m.BPM ?? '—'} F:${m.FrequencyHz ?? '—'} A:${m.Amplitude ?? '—'} PW:${m.PulseWidth_s ?? '—'} HRV:${m.HRV_SDNN_ms ?? '—'}`; }
+        function formatDiff(matObj, measured) { if (!matObj || !measured) return '—'; try { const d = (measured.BPM - (matObj['Pulse Rate (BPM)'] || 0)); return `BPM Δ ${d}`; } catch (e) { return '—'; } }
+        function updateUIStatus(c) { document.getElementById('connectionStatus').innerText = c ? "Connected" : "Disconnected"; }
+
+        function generatePDF() {
+            const { jsPDF } = window.jspdf; const doc = new jsPDF();
+            const hName = document.getElementById('confHospital').value; const dName = document.getElementById('confDoctor').value;
+
+            // Header
+            doc.setFillColor(13, 148, 136); doc.rect(0, 0, 210, 40, 'F');
+            doc.setTextColor(255); doc.setFontSize(22); doc.text(hName, 105, 18, null, null, "center");
+            doc.setFontSize(10); doc.text("Ayurvedic Nadi Parikshan Report", 105, 28, null, null, "center");
+
+            // Content
+            doc.setTextColor(0); doc.text(`Patient: ${patientName} (Age: ${patientAge})`, 15, 55); doc.text(`Date: ${new Date().toLocaleDateString()}`, 150, 55);
+
+            const tableData = [["Dosha", "IR Value", "Pattern"], ["Vata", cV, "Snake"], ["Pitta", cP, "Frog"], ["Kapha", cK, "Swan"]];
+            doc.autoTable({ startY: 65, head: [tableData[0]], body: tableData.slice(1), theme: 'grid', headStyles: { fillColor: [13, 148, 136] } });
+
+            let y = doc.lastAutoTable.finalY + 15;
+            doc.setFontSize(12); doc.setTextColor(13, 148, 136); doc.text("Diagnosis & Advice", 15, y);
+            doc.setFontSize(10); doc.setTextColor(0);
+            doc.text("Diagnosis: " + document.getElementById('diagnosisText').innerText, 15, y + 8);
+            const recLines = doc.splitTextToSize("Advice: " + document.getElementById('recommendationText').innerText, 180);
+            doc.text(recLines, 15, y + 16);
+
+            // Signature & Stamp
+            y = 250; doc.setDrawColor(200, 0, 0); doc.circle(170, y, 12); doc.setFontSize(8); doc.setTextColor(200, 0, 0); doc.text("VERIFIED", 164, y + 1);
+            doc.setTextColor(0, 0, 100); doc.setFontSize(14); doc.text(dName, 150, y + 25); doc.setFontSize(10); doc.setTextColor(0); doc.text("Doctor's Signature", 150, y + 30);
+
+            doc.save(`${patientName}.pdf`);
+        }
+
+        // ── EMBEDDED FALLBACK DATA (from bidmc_data.mat via Python pipeline) ──────
+        // This ensures parameters always show even when opened as file:// (no server).
+        // When served via HTTP, loadMatJson() will fetch fresh data.json and override.
+        const EMBEDDED_MAT_DATA = {
+            "vata": { "Pulse Rate (BPM)": 88.43, "Frequency (Hz)": 1.45, "Amplitude (A.U.)": 1.6208, "Pulse Width (s)": 0.2707, "HRV (SDNN ms)": 160.24 },
+            "pitta": { "Pulse Rate (BPM)": 89.30, "Frequency (Hz)": 1.531, "Amplitude (A.U.)": 1.6383, "Pulse Width (s)": 0.2693, "HRV (SDNN ms)": 126.96 },
+            "kapha": { "Pulse Rate (BPM)": 86.66, "Frequency (Hz)": 1.494, "Amplitude (A.U.)": 1.6350, "Pulse Width (s)": 0.2631, "HRV (SDNN ms)": 151.96 }
+        };
+
+        // MAT JSON loader and renderers
+        let vataChartInst, pittaChartInst, kaphaChartInst;
+        async function loadMatJson(path = 'data.json') {
+            try {
+                const res = await fetch(path, { cache: 'no-store' });
+                if (!res.ok) { console.warn('data.json not found at', path); return; }
+                const text = await res.text();
+                // Strip any trailing garbage after the closing brace (e.g. extra {})
+                const cleaned = text.substring(0, text.lastIndexOf('}') + 1);
+                const j = JSON.parse(cleaned);
+                window._matJson = j;
+                populateMatData(j);
+                document.getElementById('reloadStatus').innerText = '✓ Loaded ' + path;
+            } catch (e) {
+                console.warn('fetch data.json failed (likely file:// protocol), using embedded data:', e.message);
+                document.getElementById('reloadStatus').innerText = '✓ Using embedded data';
+            }
+        }
+
+        function populateLiveData(metrics) {
+            if (!metrics || !metrics.full60) return;
+            const m = metrics.full60; // contains v,p,k
+            const map = { vata: 'v', pitta: 'p', kapha: 'k' };
+            Object.keys(map).forEach(k => {
+                const ch = map[k];
+                const obj = m[ch];
+                if (!obj) return;
+                document.getElementById(`${k}_live_pulseRate`).innerText = obj.BPM ?? '—';
+                document.getElementById(`${k}_live_frequency`).innerText = obj.FrequencyHz ?? '—';
+                document.getElementById(`${k}_live_amplitude`).innerText = obj.Amplitude ?? '—';
+                document.getElementById(`${k}_live_pwidth`).innerText = obj.PulseWidth_s ?? '—';
+                document.getElementById(`${k}_live_hrv`).innerText = obj.HRV_SDNN_ms ?? '—';
+            });
+        }
+
+        function populateMatData(j) {
+            // expected structure: { vata: {...}, pitta: {...}, kapha: {...} }
+            const doshas = ['vata', 'pitta', 'kapha'];
+            doshas.forEach(k => {
+                const obj = j[k] || {};
+                const pr = obj['Pulse Rate (BPM)'];
+                const freq = obj['Frequency (Hz)'];
+                const amp = obj['Amplitude (A.U.)'];
+                const pw = obj['Pulse Width (s)'];
+                const hrv = obj['HRV (SDNN ms)'];
+
+                document.getElementById(`${k}_pulseRate`).innerText = pr != null ? pr : '—';
+                document.getElementById(`${k}_frequency`).innerText = freq != null ? freq : '—';
+                document.getElementById(`${k}_amplitude`).innerText = amp != null ? amp : '—';
+                document.getElementById(`${k}_pwidth`).innerText = pw != null ? pw : '—';
+                document.getElementById(`${k}_hrv`).innerText = hrv != null ? hrv : '—';
+
+                // build small summary bar chart
+                const labels = ['BPM', 'Freq', 'Amp', 'PW', 'HRV'];
+                const values = [pr, freq, amp, pw, hrv].map(x => typeof x === 'number' ? x : (parseFloat(x) || 0));
+                const ctx = document.getElementById(k + 'Chart').getContext('2d');
+                const cfg = {
+                    type: 'bar',
+                    data: { labels, datasets: [{ data: values, backgroundColor: ['#3b82f6', '#f97316', '#10b981', '#60a5fa', '#a78bfa'], borderRadius: 4 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { display: false } } }
+                };
+                if (k === 'vata') { if (vataChartInst) vataChartInst.destroy(); vataChartInst = new Chart(ctx, cfg); }
+                if (k === 'pitta') { if (pittaChartInst) pittaChartInst.destroy(); pittaChartInst = new Chart(ctx, cfg); }
+                if (k === 'kapha') { if (kaphaChartInst) kaphaChartInst.destroy(); kaphaChartInst = new Chart(ctx, cfg); }
+            });
+        }
+
+
+        // INIT
+        loadHistory();
+
+        // Step 1: Immediately populate from embedded data (works with file:// and HTTP)
+        window._matJson = EMBEDDED_MAT_DATA;
+        populateMatData(EMBEDDED_MAT_DATA);
+        document.getElementById('reloadStatus').innerText = '✓ Using embedded data';
+
+        // Step 2: Try to fetch fresh data.json from server (HTTP only) — overrides if found
+        loadMatJson('data.json').catch(() => { });
+    </script>
+
+</body>
+
+</html>
